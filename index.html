@@ -296,7 +296,7 @@
     <!-- Tab 1: Dashboard -->
     <section id="tab-dashboard" class="tab-panel active">
       <div class="card">
-        <h2>5 个虚拟模拟账户核心绩效与风险总表（初始虚拟资金 100 万元）</h2>
+        <h2>4 个正交虚拟模拟账户核心绩效与风险总表（初始虚拟资金 100 万元 · 双基准）</h2>
         <div class="table-wrap">
           <table id="overview-table"></table>
         </div>
@@ -378,7 +378,10 @@
           <table id="rc-table"></table>
         </div>
       </div>
-      <div class="card"><div id="chart-corr-heatmap" class="chart-box"></div></div>
+      <div class="grid-2">
+        <div class="card"><div id="chart-account-corr-heatmap" class="chart-box"></div></div>
+        <div class="card"><div id="chart-corr-heatmap" class="chart-box"></div></div>
+      </div>
     </section>
   </main>
 
@@ -418,7 +421,7 @@
           if (tr.name === selectedAccount) {
             tr.line = Object.assign({}, tr.line || {}, { width: 3.0 });
             if (sharedFig === DATA.shared_charts.underwater) tr.fill = "tozeroy";
-          } else if (tr.name !== "BENCH_EQUAL_WEIGHT_MONTHLY") {
+          } else if (!String(tr.name || "").startsWith("BENCH_")) {
             tr.line = Object.assign({}, tr.line || {}, { width: 1.5 });
             if (sharedFig === DATA.shared_charts.underwater) tr.fill = "none";
           }
@@ -454,10 +457,12 @@
         const cols = [
           ["account_id", "账户ID", true],
           ["strategy_version", "版本", true],
+          ["benchmark_id", "对标基准", true],
           ["ending_equity_rmb", "最新权益(元)", false],
           ["latest_nav", "最新净值", false],
           ["cum_return_pct", "累计收益(%)", false],
           ["cagr_pct", "CAGR(%)", false],
+          ["excess_cagr_pct", "超额年化(%)", false],
           ["ann_vol_pct", "年化波动(%)", false],
           ["max_dd_pct", "MaxDD(%)", false],
           ["sharpe", "Sharpe", false],
@@ -576,6 +581,7 @@
           renderRiskSection(acctData);
           drawPlot("chart-return-hist", acctData.charts.return_hist);
           drawPlot("chart-weight-vs-rc", acctData.charts.weight_vs_rc);
+          drawPlot("chart-account-corr-heatmap", DATA.shared_charts.account_corr_heatmap);
           drawPlot("chart-corr-heatmap", DATA.shared_charts.corr_heatmap);
         }
       }
