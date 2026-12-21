@@ -390,7 +390,7 @@
     <div>© 2026 dreamtripper · 模拟投资研究平台. All Rights Reserved. | 联系邮箱：<a href="mailto:liu.jy.nku@gmail.com">liu.jy.nku@gmail.com</a></div>
   </footer>
 
-  <script src="assets/site_data.js?v=01ef0b0d2a"></script>
+  <script src="assets/site_data.js?v=684e793e7a"></script>
   <script>
     (function () {
       const DATA = window.__SIM_SITE_DATA__;
@@ -569,11 +569,7 @@
           drawPlot("chart-asset-pie", acctData.charts.asset_class_pie);
           drawPlot("chart-weight-history", acctData.charts.weight_history);
         } else if (currentTab === "tab-performance") {
-          const perfCompare = highlightMultiSeries(DATA.shared_charts.multi_nav, currentAccount);
-          perfCompare.layout = Object.assign({}, perfCompare.layout || {}, {
-            title: `${currentAccount} 净值曲线对比（含其余账户与等权基准）`,
-          });
-          drawPlot("chart-perf-compare", perfCompare);
+          drawPlot("chart-perf-compare", acctData.charts.perf_compare);
           drawPlot("chart-underwater", highlightMultiSeries(DATA.shared_charts.underwater, currentAccount));
           drawPlot("chart-rolling", acctData.charts.rolling_ret_vol);
           drawPlot("chart-annual", acctData.charts.annual_returns);
