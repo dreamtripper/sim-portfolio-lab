@@ -390,7 +390,7 @@
     <div>© 2026 dreamtripper · 模拟投资研究平台. All Rights Reserved. | 联系邮箱：<a href="mailto:liu.jy.nku@gmail.com">liu.jy.nku@gmail.com</a></div>
   </footer>
 
-  <script src="assets/site_data.js?v=afc168dc61"></script>
+  <script src="assets/site_data.js?v=efd0114c57"></script>
   <script>
     (function () {
       const DATA = window.__SIM_SITE_DATA__;
@@ -445,15 +445,22 @@
       });
 
       const symSelect = document.getElementById("filter-symbol");
-      DATA.meta.symbols.forEach((sym) => {
-        const opt = document.createElement("option");
-        opt.value = sym;
-        opt.textContent = sym;
-        symSelect.appendChild(opt);
-      });
+      function populateSymbolFilter(aid) {
+        symSelect.innerHTML = '<option value="ALL">全部标的</option>';
+        const trades = (DATA.accounts[aid] && DATA.accounts[aid].trades) ? DATA.accounts[aid].trades : [];
+        const syms = Array.from(new Set(trades.map((t) => t.symbol))).sort();
+        syms.forEach((sym) => {
+          const opt = document.createElement("option");
+          opt.value = sym;
+          opt.textContent = sym;
+          symSelect.appendChild(opt);
+        });
+        symSelect.value = "ALL";
+      }
 
       let currentAccount = DATA.meta.account_ids[0];
       let currentTab = "tab-dashboard";
+      populateSymbolFilter(currentAccount);
 
       function renderOverviewTable() {
         const cols = [
@@ -601,6 +608,7 @@
 
       acctSelect.addEventListener("change", () => {
         currentAccount = acctSelect.value;
+        populateSymbolFilter(currentAccount);
         renderActiveTab();
       });
       document.getElementById("filter-side").addEventListener("change", () => renderTradesTable(DATA.accounts[currentAccount]));
