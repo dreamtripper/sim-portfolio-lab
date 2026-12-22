@@ -279,7 +279,7 @@
 
   <main>
     <div class="disclaimer" id="disclaimer-box">
-      本平台仅展示基于公开市场历史行情构建的虚拟研究账户（虚拟初始资金 100 万元），不构成任何投资建议，与任何真实投资账户完全隔离。
+      本平台仅展示基于公开市场行情构建的虚拟研究账户（虚拟初始资金 100 万元），不构成任何投资建议，与任何真实投资账户完全隔离。
     </div>
     <div class="error-banner" id="plotly-error-banner">
       ⚠️ 图表引擎 Plotly.js CDN 加载失败，请检查网络连接或刷新页面；下方的结构化绩效与持仓表格仍可正常查阅。
@@ -289,14 +289,14 @@
       <button class="tab-btn active" data-tab="tab-dashboard">1. Dashboard (多账户总览)</button>
       <button class="tab-btn" data-tab="tab-portfolio">2. Portfolio (持仓与权重)</button>
       <button class="tab-btn" data-tab="tab-performance">3. Performance (绩效与回撤)</button>
-      <button class="tab-btn" data-tab="tab-trading">4. Trading (交易流水与成本)</button>
+      <button class="tab-btn" data-tab="tab-trading">4. Trading (交易流水与权益变动)</button>
       <button class="tab-btn" data-tab="tab-risk">5. Risk (风险归因)</button>
     </nav>
 
     <!-- Tab 1: Dashboard -->
     <section id="tab-dashboard" class="tab-panel active">
       <div class="card">
-        <h2>模拟账户核心绩效与风险总表（初始虚拟资金 100 万元 · 双基准）</h2>
+        <h2 id="overview-title">模拟账户核心绩效与风险总表（初始虚拟资金 100 万元 · 双基准）</h2>
         <div class="table-wrap">
           <table id="overview-table"></table>
         </div>
@@ -363,6 +363,12 @@
           <table id="trades-table"></table>
         </div>
       </div>
+      <div class="card">
+        <h2>权益变动流水（现金分红 / A 股红利税 / 送转 / 拆股）</h2>
+        <div class="table-wrap">
+          <table id="corp-actions-table"></table>
+        </div>
+      </div>
     </section>
 
     <!-- Tab 5: Risk -->
@@ -386,11 +392,11 @@
   </main>
 
   <footer>
-    <div>模拟投资研究平台 · 纯静态交互导出（HTML + Plotly.js） · 仅限公开市场历史行情量化研究</div>
+    <div>模拟投资研究平台 · 纯静态交互导出（HTML + Plotly.js） · 仅限公开市场量化研究</div>
     <div>© 2026 dreamtripper · 模拟投资研究平台. All Rights Reserved. | 联系邮箱：<a href="mailto:liu.jy.nku@gmail.com">liu.jy.nku@gmail.com</a></div>
   </footer>
 
-  <script src="assets/site_data.js?v=efd0114c57"></script>
+  <script src="assets/site_data.js?v=8167f643e5"></script>
   <script>
     (function () {
       const DATA = window.__SIM_SITE_DATA__;
@@ -399,6 +405,7 @@
         return;
       }
 
+      const isPaper = DATA.meta.ledger_mode === "LIVE_PAPER_TRADING";
       const plotlyReady = typeof window.Plotly !== "undefined";
       if (!plotlyReady) {
         document.getElementById("plotly-error-banner").style.display = "block";
@@ -432,8 +439,18 @@
       }
 
       // Header & Controls
-      document.getElementById("meta-line").textContent =
-        `行情覆盖：${DATA.meta.start_market_date} ~ ${DATA.meta.latest_market_date}  |  静态导出时间：${DATA.meta.exported_at_beijing}`;
+      if (isPaper) {
+        const valNote = DATA.meta.valuation_status === "PROVISIONAL" ? " · 含未披露开放式基金暂估值" : "";
+        document.getElementById("meta-line").textContent =
+          `模拟实盘追踪（起始日：${DATA.meta.inception_date} · 已运行 ${DATA.meta.running_days} 个交易日 · 真实开盘价成交 · 含分红送转拆股${valNote}）  |  最新行情：${DATA.meta.latest_market_date}  |  静态导出：${DATA.meta.exported_at_beijing}`;
+        if ((DATA.meta.running_days || 0) < 20) {
+          document.getElementById("overview-title").textContent =
+            `模拟实盘账户核心绩效总表（起始日 ${DATA.meta.inception_date} · 初始 100 万元 · 运行满 20 日解锁年化与风险比率）`;
+        }
+      } else {
+        document.getElementById("meta-line").textContent =
+          `行情覆盖：${DATA.meta.start_market_date} ~ ${DATA.meta.latest_market_date}  |  静态导出时间：${DATA.meta.exported_at_beijing}`;
+      }
       document.getElementById("disclaimer-box").textContent = DATA.meta.disclaimer;
 
       const acctSelect = document.getElementById("account-select");
@@ -469,6 +486,11 @@
           ["benchmark_id", "对标基准", true],
           ["ending_equity_rmb", "最新权益(元)", false],
           ["latest_nav", "最新净值", false],
+        ];
+        if (isPaper) {
+          cols.push(["daily_return_pct", "当日收益(%)", false]);
+        }
+        cols.push(
           ["cum_return_pct", "累计收益(%)", false],
           ["cagr_pct", "年化收益(%)", false],
           ["excess_cagr_pct", "超额年化(%)", false],
@@ -480,8 +502,8 @@
           ["var_95_pct", "VaR95(%)", false],
           ["cvar_95_pct", "CVaR95(%)", false],
           ["total_tx_cost_rmb", "累计成本(元)", false],
-          ["latest_cash_weight_pct", "现金权重(%)", false],
-        ];
+          ["latest_cash_weight_pct", "现金权重(%)", false]
+        );
         let html = "<thead><tr>" + cols.map((c) => `<th class="${c[2] ? "left" : ""}">${c[1]}</th>`).join("") + "</tr></thead><tbody>";
         DATA.overview.forEach((r) => {
           const cls = r.account_id === currentAccount ? "highlight-row" : "";
@@ -528,6 +550,25 @@
         });
         html += "</tbody>";
         document.getElementById("trades-table").innerHTML = html;
+      }
+
+      function renderCorpActionsTable(acctData) {
+        const rows = acctData.corporate_actions || [];
+        let html = "<thead><tr><th class='left'>除权除息日</th><th class='left'>标的</th><th class='left'>类型</th><th>每股派息</th><th>每股送转</th><th>拆股倍数</th><th>变动前份额</th><th>变动后份额</th><th>税前现金(元)</th><th>红利税(元)</th><th>入账净现金(元)</th><th class='left'>备注</th></tr></thead><tbody>";
+        if (rows.length === 0) {
+          html += `<tr><td class="left" colspan="12" style="text-align:center;color:var(--muted);padding:14px;">起始以来暂无除权除息记录</td></tr>`;
+        } else {
+          rows.forEach((r) => {
+            const bonusTotal = (Number(r.stock_div_per_share || 0) + Number(r.transfer_per_share || 0));
+            html += `<tr><td class="left">${fmtText(r.ex_date)}</td><td class="left">${fmtText(r.symbol)}</td><td class="left">${fmtText(r.action_type)}</td>` +
+              `<td>${fmtNum(r.cash_div_per_share, 4)}</td><td>${fmtNum(bonusTotal, 4)}</td><td>${fmtNum(r.split_ratio, 4)}</td>` +
+              `<td>${fmtNum(r.shares_before, 2)}</td><td>${fmtNum(r.shares_after, 2)}</td>` +
+              `<td>${fmtNum(r.gross_cash_rmb, 2)}</td><td>${fmtNum(r.tax_rmb, 2)}</td><td>${fmtNum(r.net_cash_rmb, 2)}</td>` +
+              `<td class="left">${fmtText(r.note)}</td></tr>`;
+          });
+        }
+        html += "</tbody>";
+        document.getElementById("corp-actions-table").innerHTML = html;
       }
 
       function renderTradeSummaryTable(acctData) {
@@ -585,6 +626,7 @@
           drawPlot("chart-cum-cost", acctData.charts.cum_tx_cost);
           renderTradeSummaryTable(acctData);
           renderTradesTable(acctData);
+          renderCorpActionsTable(acctData);
         } else if (currentTab === "tab-risk") {
           renderRiskSection(acctData);
           drawPlot("chart-return-hist", acctData.charts.return_hist);
